@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TEF Prep">
+<meta name="theme-color" content="#0e0e12">
+<title>TEF Prep Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0e12;
+    --surface: #16161d;
+    --surface2: #1f1f2a;
+    --border: #2a2a38;
+    --accent: #c9a96e;
+    --accent2: #7c9cff;
+    --accent3: #6eddb8;
+    --text: #e8e8f0;
+    --muted: #7070a0;
+    --danger: #ff6b6b;
+    --success: #6eddb8;
+    --tab-h: 72px;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-top: env(safe-area-inset-top, 0px);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.6;
+    overscroll-behavior: none;
+  }
+
+  /* ---- App Shell ---- */
+  #app { display: flex; flex-direction: column; height: 100dvh; }
+
+  /* ---- Top bar ---- */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: calc(var(--safe-top) + 12px) 20px 12px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 10px; }
+  .topbar h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .topbar .sub { font-size: 11px; color: var(--muted); letter-spacing: 0.05em; margin-top: 1px; }
+  .flag { font-size: 22px; }
+  .progress-pill {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    padding: 5px 12px;
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .progress-pill span { color: var(--accent); font-weight: 600; }
+
+  /* ---- Content area ---- */
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+  .page { display: none; padding: 20px 16px; padding-bottom: calc(var(--tab-h) + var(--safe-bottom) + 16px); min-height: 100%; }
+  .page.active { display: block; }
+
+  /* ---- Bottom Tab Bar ---- */
+  .tab-bar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: calc(var(--tab-h) + var(--safe-bottom));
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    padding-top: 8px;
+    padding-bottom: var(--safe-bottom);
+    z-index: 100;
+  }
+  .tab-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    cursor: pointer;
+    padding: 6px 4px;
+    border: none;
+    background: none;
+    color: var(--muted);
+    transition: color 0.15s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .tab-item.active { color: var(--accent); }
+  .tab-item .tab-icon { font-size: 22px; line-height: 1; }
+  .tab-item .tab-label { font-size: 10px; letter-spacing: 0.02em; }
+
+  /* ---- Section heading ---- */
+  .page-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 26px;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .page-sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+
+  /* ---- Cards ---- */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px;
+    margin-bottom: 14px;
+  }
+  .card-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 10px; }
+
+  /* ---- Flashcard ---- */
+  .fc-scene {
+    perspective: 1000px;
+    height: 220px;
+    margin-bottom: 16px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .fc {
+    width: 100%; height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.45s cubic-bezier(0.4,0,0.2,1);
+  }
+  .fc.flipped { transform: rotateY(180deg); }
+  .fc-face {
+    position: absolute; width: 100%; height: 100%;
+    backface-visibility: hidden;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 24px; gap: 10px;
+    text-align: center;
+  }
+  .fc-face.back { transform: rotateY(180deg); background: var(--surface2); }
+  .fc-word { font-family: 'Playfair Display', serif; font-size: 30px; color: var(--accent); }
+  .fc-back-word { font-family: 'Playfair Display', serif; font-size: 22px; color: var(--accent3); }
+  .fc-hint { color: var(--muted); font-size: 13px; }
+  .fc-example { font-family: 'Playfair Display', serif; font-style: italic; font-size: 13px; color: var(--text); }
+  .fc-tag {
+    font-size: 10px; padding: 3px 10px; border-radius: 99px;
+    background: var(--surface2); color: var(--muted);
+    border: 1px solid var(--border);
+  }
+
+  /* ---- Rating buttons ---- */
+  .rate-row { display: flex; gap: 10px; margin-bottom: 14px; }
+  .rate-btn {
+    flex: 1; padding: 14px 8px;
+    border-radius: 12px; border: 1px solid var(--border);
+    background: transparent; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    transition: all 0.15s;
+    color: var(--muted);
+  }
+  .rate-btn .emoji { font-size: 22px; }
+  .rate-btn.hard { border-color: var(--danger); color: var(--danger); }
+  .rate-btn.hard:active { background: rgba(255,107,107,0.12); }
+  .rate-btn.ok { border-color: var(--border); color: var(--muted); }
+  .rate-btn.ok:active { background: var(--surface2); }
+  .rate-btn.easy { border-color: var(--success); color: var(--success); }
+  .rate-btn.easy:active { background: rgba(110,221,184,0.12); }
+
+  /* ---- Chips ---- */
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 16px; }
+  .chip {
+    padding: 7px 14px; border-radius: 99px;
+    border: 1px solid var(--border); font-size: 12px;
+    cursor: pointer; background: transparent; color: var(--muted);
+    font-family: 'DM Sans', sans-serif; transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .chip.active { border-color: var(--accent); color: var(--accent); background: rgba(201,169,110,0.08); }
+
+  /* ---- Buttons ---- */
+  .btn {
+    padding: 14px 22px; border-radius: 12px;
+    border: 1px solid var(--border); cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 500;
+    transition: all 0.15s; display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn-primary { background: var(--accent); color: #1a1008; border-color: var(--accent); }
+  .btn-primary:active { opacity: 0.8; }
+  .btn-ghost { background: transparent; color: var(--muted); }
+  .btn-ghost:active { background: var(--surface2); }
+  .btn-block { width: 100%; justify-content: center; }
+  .btn-accent2 { background: transparent; border-color: var(--accent2); color: var(--accent2); }
+
+  /* ---- Grammar ---- */
+  .seg-control {
+    display: flex; background: var(--surface2);
+    border: 1px solid var(--border); border-radius: 10px; padding: 3px;
+    margin-bottom: 18px; overflow-x: auto; gap: 2px;
+  }
+  .seg-btn {
+    flex-shrink: 0; padding: 8px 14px; border-radius: 8px;
+    border: none; background: transparent; color: var(--muted);
+    font-family: 'DM Sans', sans-serif; font-size: 13px; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .seg-btn.active { background: var(--surface); color: var(--accent); border: 1px solid var(--border); }
+  .rule-card {
+    background: var(--surface);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 12px 12px 0;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    border-top: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .rule-card h4 { color: var(--accent); font-size: 14px; margin-bottom: 6px; }
+  .rule-card p { color: var(--text); font-size: 13px; line-height: 1.6; }
+  .ex-pair { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; }
+  .ex-fr { font-style: italic; color: var(--accent3); font-size: 13px; }
+  .ex-en { color: var(--muted); font-size: 12px; padding-left: 12px; }
+
+  /* ---- Exercises ---- */
+  .ex-box { margin-bottom: 14px; }
+  .ex-prompt { font-size: 16px; line-height: 1.9; color: var(--text); margin-bottom: 12px; }
+  .blank {
+    display: inline-block;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 4px 12px;
+    min-width: 110px; font-size: 15px;
+    font-family: 'DM Mono', monospace; color: var(--accent);
+    outline: none; transition: border-color 0.15s;
+    vertical-align: middle; -webkit-appearance: none;
+  }
+  .blank:focus { border-color: var(--accent2); }
+  .blank.correct { border-color: var(--success); color: var(--success); }
+  .blank.wrong { border-color: var(--danger); color: var(--danger); }
+  .ex-fb { padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-top: 8px; display: none; }
+  .ex-fb.show { display: block; }
+  .ex-fb.ok { background: rgba(110,221,184,0.1); color: var(--success); border: 1px solid rgba(110,221,184,0.25); }
+  .ex-fb.bad { background: rgba(255,107,107,0.1); color: var(--danger); border: 1px solid rgba(255,107,107,0.25); }
+  .ans { font-family: 'DM Mono', monospace; font-weight: 500; }
+
+  /* ---- MCQ ---- */
+  .mcq-choice {
+    display: block; width: 100%; padding: 14px 16px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; text-align: left; font-size: 14px;
+    font-family: 'DM Sans', sans-serif; color: var(--text);
+    cursor: pointer; margin-bottom: 10px; transition: all 0.15s;
+  }
+  .mcq-choice:active { background: var(--border); }
+  .mcq-choice.correct { border-color: var(--success); color: var(--success); background: rgba(110,221,184,0.08); }
+  .mcq-choice.wrong { border-color: var(--danger); color: var(--danger); background: rgba(255,107,107,0.08); }
+
+  /* ---- Chat ---- */
+  .chat-wrap { display: flex; flex-direction: column; height: calc(100dvh - 72px - var(--safe-top) - var(--tab-h) - var(--safe-bottom) - 30px); }
+  .chat-mode-row { display: flex; gap: 7px; margin-bottom: 12px; overflow-x: auto; padding-bottom: 4px; }
+  .mode-pill {
+    flex-shrink: 0; padding: 7px 14px; border-radius: 99px;
+    border: 1px solid var(--border); background: transparent;
+    color: var(--muted); font-size: 12px; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; transition: all 0.15s;
+  }
+  .mode-pill.active { border-color: var(--accent2); color: var(--accent2); background: rgba(124,156,255,0.08); }
+  .chat-msgs {
+    flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 4px 2px;
+    scrollbar-width: none;
+  }
+  .chat-msgs::-webkit-scrollbar { display: none; }
+  .msg { max-width: 85%; padding: 12px 14px; border-radius: 14px; font-size: 14px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+  .msg.user { align-self: flex-end; background: var(--accent2); color: #0a0f2e; border-radius: 14px 14px 3px 14px; }
+  .msg.ai { align-self: flex-start; background: var(--surface2); color: var(--text); border: 1px solid var(--border); border-radius: 14px 14px 14px 3px; }
+  .msg.thinking { color: var(--muted); font-style: italic; }
+  .chat-input-row { display: flex; gap: 8px; margin-top: 10px; }
+  .chat-in {
+    flex: 1; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 14px; color: var(--text);
+    font-family: 'DM Sans', sans-serif; font-size: 15px;
+    outline: none; resize: none; height: 46px;
+    -webkit-appearance: none;
+  }
+  .chat-in:focus { border-color: var(--accent2); }
+  .send-btn {
+    padding: 12px 16px; background: var(--accent); border: none;
+    border-radius: 12px; color: #1a1008; font-size: 18px; cursor: pointer;
+    flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  }
+  .quick-prompts { display: flex; gap: 7px; overflow-x: auto; padding: 10px 0 0; scrollbar-width: none; }
+  .quick-prompts::-webkit-scrollbar { display: none; }
+  .qp {
+    flex-shrink: 0; padding: 8px 13px; border-radius: 99px;
+    border: 1px solid var(--border); background: transparent;
+    color: var(--muted); font-size: 12px; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; white-space: nowrap;
+  }
+  .qp:active { background: var(--surface2); }
+
+  /* ---- Dashboard ---- */
+  .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .metric { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+  .metric-val { font-family: 'Playfair Display', serif; font-size: 32px; color: var(--accent); }
+  .metric-lbl { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .metric-note { color: var(--accent3); font-size: 11px; margin-top: 5px; }
+  .start-btns { display: flex; flex-direction: column; gap: 10px; }
+  .start-card {
+    display: flex; align-items: center; gap: 14px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px; cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .start-card:active { border-color: var(--accent); }
+  .start-icon { font-size: 28px; }
+  .start-title { font-size: 15px; font-weight: 500; color: var(--text); }
+  .start-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .arrow { margin-left: auto; color: var(--muted); font-size: 18px; }
+
+  /* ---- TEF Mock ---- */
+  .tef-output { white-space: pre-wrap; font-size: 14px; line-height: 1.8; color: var(--text); }
+
+  /* ---- Spinner ---- */
+  .spinner {
+    display: inline-block; width: 16px; height: 16px;
+    border: 2px solid var(--border); border-top-color: var(--accent2);
+    border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: middle;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ---- Misc ---- */
+  .fc-counter { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); padding: 0 2px; margin-bottom: 16px; }
+  .fc-flip-hint { text-align: center; font-size: 11px; color: var(--muted); margin: -8px 0 12px; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Top Bar -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <span class="flag">🇫🇷</span>
+      <div>
+        <div class="topbar h1" style="font-family:'Playfair Display',serif;font-size:19px;color:var(--accent)">TEF Prep Studio</div>
+        <div class="sub">B2–C1 · TEF Canada</div>
+      </div>
+    </div>
+    <div class="progress-pill">✓ <span id="topScore">0</span> correct</div>
+  </div>
+
+  <!-- Scrollable Content -->
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-home">
+      <div class="page-title">Bonjour ! 👋</div>
+      <div class="page-sub">Your TEF Canada prep hub</div>
+      <div class="dash-grid">
+        <div class="metric">
+          <div class="metric-val" id="dCardsStudied">0</div>
+          <div class="metric-lbl">Cards studied</div>
+          <div class="metric-note">Keep going!</div>
+        </div>
+        <div class="metric">
+          <div class="metric-val" id="dAccuracy">–</div>
+          <div class="metric-lbl">Accuracy</div>
+          <div class="metric-note" id="dAccNote">No attempts yet</div>
+        </div>
+        <div class="metric">
+          <div class="metric-val">40+</div>
+          <div class="metric-lbl">Vocab cards</div>
+          <div class="metric-note">Leroy-Miquel B2/C1</div>
+        </div>
+        <div class="metric">
+          <div class="metric-val">24</div>
+          <div class="metric-lbl">Grammar rules</div>
+          <div class="metric-note">Morton's guide</div>
+        </div>
+      </div>
+      <div class="start-btns">
+        <div class="start-card" onclick="goTab('vocab')">
+          <span class="start-icon">📖</span>
+          <div><div class="start-title">Flashcards</div><div class="start-desc">Vocabulary from Leroy-Miquel B2/C1</div></div>
+          <span class="arrow">›</span>
+        </div>
+        <div class="start-card" onclick="goTab('grammar')">
+          <span class="start-icon">⚙️</span>
+          <div><div class="start-title">Grammar</div><div class="start-desc">Rules & examples from Morton's guide</div></div>
+          <span class="arrow">›</span>
+        </div>
+        <div class="start-card" onclick="goTab('exercises')">
+          <span class="start-icon">✍️</span>
+          <div><div class="start-title">Exercises</div><div class="start-desc">Fill-in-blank & multiple choice</div></div>
+          <span class="arrow">›</span>
+        </div>
+        <div class="start-card" onclick="goTab('tutor')">
+          <span class="start-icon">💬</span>
+          <div><div class="start-title">AI Tutor</div><div class="start-desc">Chat with Claude about your textbooks</div></div>
+          <span class="arrow">›</span>
+        </div>
+        <div class="start-card" onclick="goTab('tef')">
+          <span class="start-icon">🎯</span>
+          <div><div class="start-title">TEF Mock Questions</div><div class="start-desc">AI-generated TEF-style practice</div></div>
+          <span class="arrow">›</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- VOCAB -->
+    <div class="page" id="page-vocab">
+      <div class="page-title">Vocabulaire</div>
+      <div class="page-sub">From Leroy-Miquel B2/C1 Avancé</div>
+      <div class="card">
+        <div class="card-label">Topic</div>
+        <div class="chips" id="topicChips">
+          <span class="chip active" onclick="setTopic('all',this)">All</span>
+        </div>
+      </div>
+      <div class="fc-scene" onclick="flipCard()" id="fcScene">
+        <div class="fc" id="fc">
+          <div class="fc-face front">
+            <div class="fc-tag" id="fcTag">Topic</div>
+            <div class="fc-word" id="fcFront">–</div>
+            <div class="fc-hint">Tap to reveal →</div>
+          </div>
+          <div class="fc-face back">
+            <div class="fc-back-word" id="fcBack">–</div>
+            <div class="fc-example" id="fcEx">–</div>
+          </div>
+        </div>
+      </div>
+      <div class="fc-flip-hint">Tap card to flip</div>
+      <div class="rate-row">
+        <button class="rate-btn hard" onclick="rate('hard')"><span class="emoji">😓</span>Hard</button>
+        <button class="rate-btn ok" onclick="rate('ok')"><span class="emoji">😐</span>OK</button>
+        <button class="rate-btn easy" onclick="rate('easy')"><span class="emoji">✓</span>Got it!</button>
+      </div>
+      <div class="fc-counter"><span id="fcCount">1 / –</span><span id="fcScore">✓ 0 · ✗ 0</span></div>
+    </div>
+
+    <!-- GRAMMAR -->
+    <div class="page" id="page-grammar">
+      <div class="page-title">Grammaire</div>
+      <div class="page-sub">From Morton's English Grammar for Students of French</div>
+      <div class="seg-control">
+        <button class="seg-btn active" onclick="gTab('tenses',this)">Tenses</button>
+        <button class="seg-btn" onclick="gTab('subjonctif',this)">Subjonctif</button>
+        <button class="seg-btn" onclick="gTab('pronouns',this)">Pronouns</button>
+        <button class="seg-btn" onclick="gTab('conditionals',this)">Conditionnel</button>
+      </div>
+      <div id="gt-tenses">
+        <div class="rule-card"><h4>Le Présent</h4><p>Habitual actions, ongoing states, general truths. = "I do / I am doing"</p><div class="ex-pair"><div class="ex-fr">Je parle français tous les jours.</div><div class="ex-en">I speak French every day.</div><div class="ex-fr">Elle travaille en ce moment.</div><div class="ex-en">She is working right now.</div></div></div>
+        <div class="rule-card"><h4>Le Passé Composé</h4><p>Completed past actions. avoir/être + past participle. = "I did / I have done"</p><div class="ex-pair"><div class="ex-fr">J'ai mangé une pomme hier.</div><div class="ex-en">I ate an apple yesterday.</div><div class="ex-fr">Elle est arrivée à midi.</div><div class="ex-en">She arrived at noon.</div></div></div>
+        <div class="rule-card"><h4>L'Imparfait</h4><p>Ongoing past states, habitual past, background descriptions. = "I was doing / I used to"</p><div class="ex-pair"><div class="ex-fr">Il pleuvait quand je suis parti.</div><div class="ex-en">It was raining when I left.</div><div class="ex-fr">Quand j'étais jeune, je jouais au foot.</div><div class="ex-en">When I was young, I used to play football.</div></div></div>
+        <div class="rule-card"><h4>Le Plus-que-parfait</h4><p>Action completed before another past event. = "I had done"</p><div class="ex-pair"><div class="ex-fr">Il avait déjà mangé quand je suis arrivé.</div><div class="ex-en">He had already eaten when I arrived.</div></div></div>
+        <div class="rule-card"><h4>Le Futur Simple</h4><p>Future events. Infinitive stem + endings: -ai, -as, -a, -ons, -ez, -ont</p><div class="ex-pair"><div class="ex-fr">Je parlerai avec lui demain.</div><div class="ex-en">I will speak with him tomorrow.</div></div></div>
+      </div>
+      <div id="gt-subjonctif" style="display:none">
+        <div class="rule-card"><h4>Formation</h4><p>Take ils/elles present → drop -ent → add: -e, -es, -e, -ions, -iez, -ent</p><div class="ex-pair"><div class="ex-fr">parler → ils parlent → parl-</div><div class="ex-en">que je parle, tu parles, il parle...</div></div></div>
+        <div class="rule-card"><h4>Quand l'utiliser</h4><p>After expressions of: <strong>wish</strong> (vouloir que), <strong>emotion</strong> (être content que), <strong>doubt</strong> (douter que), <strong>necessity</strong> (il faut que).</p><div class="ex-pair"><div class="ex-fr">Il faut que tu viennes.</div><div class="ex-en">You must come.</div><div class="ex-fr">Je veux que tu saches la vérité.</div><div class="ex-en">I want you to know the truth.</div></div></div>
+        <div class="rule-card"><h4>Conjonctions → Subjonctif</h4><p>Always trigger it: <em>bien que, avant que, pour que, à moins que, jusqu'à ce que, pourvu que</em></p><div class="ex-pair"><div class="ex-fr">Bien qu'il soit fatigué, il travaille.</div><div class="ex-en">Although he is tired, he works.</div></div></div>
+      </div>
+      <div id="gt-pronouns" style="display:none">
+        <div class="rule-card"><h4>Qui / Que / Dont / Où</h4><p><em>Qui</em> = subject (who/which) · <em>Que</em> = object · <em>Dont</em> = of which/whose · <em>Où</em> = where/when</p><div class="ex-pair"><div class="ex-fr">L'homme qui parle est mon père.</div><div class="ex-en">The man who is speaking is my father.</div><div class="ex-fr">Le livre dont j'ai besoin est épuisé.</div><div class="ex-en">The book I need is out of print.</div></div></div>
+        <div class="rule-card"><h4>Y et EN</h4><p><em>Y</em> replaces location or à + thing. <em>En</em> replaces de + noun.</p><div class="ex-pair"><div class="ex-fr">Tu vas à Paris ? — Oui, j'y vais.</div><div class="ex-en">Going to Paris? — Yes, I'm going there.</div><div class="ex-fr">Tu as du pain ? — Oui, j'en ai.</div><div class="ex-en">Do you have bread? — Yes, I have some.</div></div></div>
+      </div>
+      <div id="gt-conditionals" style="display:none">
+        <div class="rule-card"><h4>Conditionnel Présent</h4><p>Future stem + imperfect endings (-ais, -ait, -ions…). Politeness, wishes, hypothesis.</p><div class="ex-pair"><div class="ex-fr">Je voudrais un café, s'il vous plaît.</div><div class="ex-en">I would like a coffee, please.</div></div></div>
+        <div class="rule-card"><h4>Si-clauses</h4><p>• Real: si + présent → futur<br>• Unlikely: si + imparfait → conditionnel présent<br>• Impossible: si + plus-que-parfait → conditionnel passé</p><div class="ex-pair"><div class="ex-fr">Si j'avais de l'argent, je voyagerais.</div><div class="ex-en">If I had money, I would travel.</div><div class="ex-fr">Si j'avais étudié, j'aurais réussi.</div><div class="ex-en">If I had studied, I would have succeeded.</div></div></div>
+      </div>
+    </div>
+
+    <!-- EXERCISES -->
+    <div class="page" id="page-exercises">
+      <div class="page-title">Exercices</div>
+      <div class="page-sub">Practice from your textbooks</div>
+      <div class="seg-control">
+        <button class="seg-btn active" onclick="exTab('fill',this)">Fill-in</button>
+        <button class="seg-btn" onclick="exTab('mcq',this)">Multiple Choice</button>
+      </div>
+      <div id="ex-fill">
+        <div id="exArea"></div>
+        <div style="display:flex;gap:10px;margin-top:4px">
+          <button class="btn btn-primary" onclick="checkFill()" style="flex:1;justify-content:center">Vérifier</button>
+          <button class="btn btn-ghost" onclick="loadFill()">New set</button>
+        </div>
+      </div>
+      <div id="ex-mcq" style="display:none">
+        <div id="mcqArea"></div>
+      </div>
+    </div>
+
+    <!-- TUTOR -->
+    <div class="page" id="page-tutor">
+      <div class="page-title">AI Tutor</div>
+      <div class="page-sub">Powered by Claude · your textbooks as context</div>
+      <div class="chat-mode-row">
+        <button class="mode-pill active" id="mp-general" onclick="setMode('general')">💬 General</button>
+        <button class="mode-pill" id="mp-grammar" onclick="setMode('grammar')">⚙️ Grammar</button>
+        <button class="mode-pill" id="mp-vocab" onclick="setMode('vocab')">📖 Vocab</button>
+        <button class="mode-pill" id="mp-tef" onclick="setMode('tef')">🎯 TEF Tips</button>
+      </div>
+      <div class="chat-wrap">
+        <div class="chat-msgs" id="chatMsgs"></div>
+        <div class="quick-prompts">
+          <button class="qp" onclick="qp('Corrige cette phrase : Je suis allé à le magasin.')">Correct my sentence</button>
+          <button class="qp" onclick="qp('Explique la différence entre passé composé et imparfait.')">PC vs Imparfait</button>
+          <button class="qp" onclick="qp('Donne-moi 5 expressions idiomatiques utiles pour le TEF.')">Idioms for TEF</button>
+          <button class="qp" onclick="qp('Crée un exercice B2 sur le vocabulaire de l\'environnement.')">Vocab exercise</button>
+        </div>
+        <div class="chat-input-row">
+          <textarea class="chat-in" id="chatIn" placeholder="Ask in French or English…" onkeydown="ckKey(event)" rows="1"></textarea>
+          <button class="send-btn" onclick="sendMsg()" id="sendBtn">↑</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TEF MOCK -->
+    <div class="page" id="page-tef">
+      <div class="page-title">TEF Mock</div>
+      <div class="page-sub">AI-generated TEF Canada practice questions</div>
+      <div class="card">
+        <div class="card-label">Section</div>
+        <div class="chips" id="tefChips">
+          <span class="chip active" data-tp="compréhension écrite">Compréhension écrite</span>
+          <span class="chip" data-tp="expression écrite">Expression écrite</span>
+          <span class="chip" data-tp="vocabulaire B2">Vocabulaire B2/C1</span>
+          <span class="chip" data-tp="grammaire">Grammaire</span>
+        </div>
+        <button class="btn btn-primary btn-block" onclick="genTEF()" id="tefBtn">Generate Question</button>
+      </div>
+      <div id="tefOut"></div>
+    </div>
+
+  </div><!-- /content -->
+
+  <!-- Bottom Tab Bar -->
+  <div class="tab-bar">
+    <button class="tab-item active" id="tab-home" onclick="goTab('home')">
+      <span class="tab-icon">🏠</span><span class="tab-label">Home</span>
+    </button>
+    <button class="tab-item" id="tab-vocab" onclick="goTab('vocab')">
+      <span class="tab-icon">📖</span><span class="tab-label">Vocab</span>
+    </button>
+    <button class="tab-item" id="tab-grammar" onclick="goTab('grammar')">
+      <span class="tab-icon">⚙️</span><span class="tab-label">Grammar</span>
+    </button>
+    <button class="tab-item" id="tab-exercises" onclick="goTab('exercises')">
+      <span class="tab-icon">✍️</span><span class="tab-label">Exercises</span>
+    </button>
+    <button class="tab-item" id="tab-tutor" onclick="goTab('tutor')">
+      <span class="tab-icon">💬</span><span class="tab-label">Tutor</span>
+    </button>
+    <button class="tab-item" id="tab-tef" onclick="goTab('tef')">
+      <span class="tab-icon">🎯</span><span class="tab-label">TEF</span>
+    </button>
+  </div>
+
+</div><!-- /app -->
+
+<script>
+// ===== Data =====
+const vocabTopics = ['Mesures & Quantités','La Gastronomie','La Santé','Caractère','Émotions','L\'Environnement','La Politique','L\'Économie','La Communication','Le Sport','Les Médias','L\'Histoire'];
+
+const cards = [
+  {topic:'Mesures & Quantités',fr:'un chiffre rond',en:'a round number',ex:'100 est un chiffre rond.'},
+  {topic:'Mesures & Quantités',fr:'arrondir',en:'to round (a number)',ex:'On arrondit 158,5 à 160.'},
+  {topic:'Mesures & Quantités',fr:'s\'élever à',en:'to amount to',ex:'La facture s\'élève à 250 euros.'},
+  {topic:'Mesures & Quantités',fr:'le chiffre d\'affaires',en:'revenue / turnover',ex:'Le CA a doublé cette année.'},
+  {topic:'La Gastronomie',fr:'mijoter',en:'to simmer / slow-cook',ex:'Le plat mijote depuis deux heures.'},
+  {topic:'La Gastronomie',fr:'savoureux/se',en:'tasty / flavourful',ex:'Ce plat est vraiment savoureux.'},
+  {topic:'La Gastronomie',fr:'se régaler',en:'to enjoy a meal / feast',ex:'On s\'est vraiment régalés ce soir !'},
+  {topic:'La Gastronomie',fr:'un mets',en:'a dish (formal)',ex:'Les mets étaient raffinés au banquet.'},
+  {topic:'La Santé',fr:'une ordonnance',en:'a prescription',ex:'Le médecin m\'a donné une ordonnance.'},
+  {topic:'La Santé',fr:'un bilan de santé',en:'a health check-up',ex:'Je fais un bilan de santé chaque année.'},
+  {topic:'La Santé',fr:'guérir',en:'to heal / recover',ex:'Il a mis trois semaines à guérir.'},
+  {topic:'La Santé',fr:'une rechute',en:'a relapse',ex:'Elle a fait une rechute après l\'opération.'},
+  {topic:'Caractère',fr:'têtu(e)',en:'stubborn',ex:'Il est têtu comme une mule.'},
+  {topic:'Caractère',fr:'pointilleux/se',en:'meticulous / picky',ex:'Elle est très pointilleuse sur les détails.'},
+  {topic:'Caractère',fr:'susceptible',en:'touchy / oversensitive',ex:'Ne lui dis pas ça, il est très susceptible.'},
+  {topic:'Caractère',fr:'un bon vivant',en:'a jovial pleasure-lover',ex:'C\'est un bon vivant qui profite de la vie.'},
+  {topic:'Émotions',fr:'être bouleversé(e)',en:'to be deeply upset',ex:'Elle était bouleversée par la nouvelle.'},
+  {topic:'Émotions',fr:'se morfondre',en:'to mope / fret',ex:'Il se morfond depuis qu\'elle est partie.'},
+  {topic:'Émotions',fr:'la nostalgie',en:'nostalgia / homesickness',ex:'Il a la nostalgie de son pays.'},
+  {topic:'Émotions',fr:'éprouver de la honte',en:'to feel shame',ex:'J\'éprouvais une honte terrible.'},
+  {topic:'L\'Environnement',fr:'le réchauffement climatique',en:'global warming',ex:'C\'est un enjeu mondial majeur.'},
+  {topic:'L\'Environnement',fr:'les énergies renouvelables',en:'renewable energy',ex:'On investit dans les énergies renouvelables.'},
+  {topic:'L\'Environnement',fr:'la déforestation',en:'deforestation',ex:'La déforestation menace la biodiversité.'},
+  {topic:'L\'Environnement',fr:'le développement durable',en:'sustainable development',ex:'L\'ONU promeut le développement durable.'},
+  {topic:'La Politique',fr:'le suffrage universel',en:'universal suffrage',ex:'Le président est élu au suffrage universel.'},
+  {topic:'La Politique',fr:'la laïcité',en:'secularism (French principle)',ex:'La laïcité est fondamentale en France.'},
+  {topic:'La Politique',fr:'un scrutin',en:'a ballot / election',ex:'Le scrutin aura lieu dimanche.'},
+  {topic:'La Politique',fr:'un débat houleux',en:'a heated debate',ex:'La loi a provoqué un débat houleux.'},
+  {topic:'L\'Économie',fr:'la conjoncture',en:'economic conditions',ex:'La conjoncture économique est difficile.'},
+  {topic:'L\'Économie',fr:'investir',en:'to invest',ex:'Il a investi dans l\'immobilier.'},
+  {topic:'L\'Économie',fr:'la mondialisation',en:'globalization',ex:'La mondialisation a changé le commerce.'},
+  {topic:'L\'Économie',fr:'un déficit',en:'a deficit',ex:'Le budget est en déficit cette année.'},
+  {topic:'La Communication',fr:'sous-entendre',en:'to imply / hint at',ex:'Qu\'est-ce que tu sous-entends ?'},
+  {topic:'La Communication',fr:'un malentendu',en:'a misunderstanding',ex:'Il y a eu un malentendu entre nous.'},
+  {topic:'La Communication',fr:'prendre la parole',en:'to take the floor',ex:'Elle a pris la parole en réunion.'},
+  {topic:'La Communication',fr:'faire allusion à',en:'to allude to',ex:'Il faisait allusion à son passé.'},
+  {topic:'Le Sport',fr:'s\'entraîner',en:'to train / practise',ex:'Il s\'entraîne trois fois par semaine.'},
+  {topic:'Le Sport',fr:'une compétition',en:'a competition',ex:'Elle participe à une compétition nationale.'},
+  {topic:'Les Médias',fr:'un reportage',en:'a (news) report',ex:'Le reportage a choqué les téléspectateurs.'},
+  {topic:'Les Médias',fr:'la désinformation',en:'misinformation',ex:'La désinformation se répand rapidement.'},
+  {topic:'L\'Histoire',fr:'une époque',en:'an era / period',ex:'À l\'époque, la vie était différente.'},
+  {topic:'L\'Histoire',fr:'un témoignage',en:'a testimony / account',ex:'Son témoignage était émouvant.'},
+];
+
+const exercises = [
+  {s:'Le chiffre d\'affaires de la société a ________ = été multiplié par deux.',a:'doublé',h:'doubled'},
+  {s:'Le médecin m\'a donné une ________ pour les antibiotiques.',a:'ordonnance',h:'prescription'},
+  {s:'Elle était très ________ par la mauvaise nouvelle.',a:'bouleversée',h:'deeply upset'},
+  {s:'Il faut ________ la biodiversité pour les générations futures.',a:'protéger',h:'protect'},
+  {s:'Le président est élu au ________ universel direct.',a:'suffrage',h:'vote/ballot'},
+  {s:'Elle a pris la ________ pendant la réunion pour exposer ses idées.',a:'parole',h:'the floor'},
+  {s:'Ce plat a ________ pendant trois heures — il est délicieux.',a:'mijoté',h:'simmered'},
+  {s:'La ________ économique actuelle ne favorise pas les investissements.',a:'conjoncture',h:'economic conditions'},
+  {s:'Il y a eu un ________ : je ne parlais pas de toi !',a:'malentendu',h:'misunderstanding'},
+  {s:'Le montant de la facture ________ à 1 200 euros.',a:"s'élève",h:'amounts to'},
+];
+
+const mcqs = [
+  {q:'Quel mot signifie "picky / meticulous" ?',cs:['têtu','pointilleux','susceptible','ambitieux'],ok:1},
+  {q:'"Se régaler" signifie :',cs:['se reposer','profiter d\'un bon repas','faire la cuisine','payer l\'addition'],ok:1},
+  {q:'Le terme "laïcité" désigne :',cs:['la liberté de presse','la séparation Église-État','le droit de vote','l\'égalité des sexes'],ok:1},
+  {q:'"Sous-entendre" signifie :',cs:['parler bas','ne pas comprendre','laisser entendre sans dire','répéter une phrase'],ok:2},
+  {q:'Quelle phrase utilise correctement "y" ?',cs:['Je vais à Paris, j\'y vais en train.','J\'ai un livre, j\'y ai besoin.','Elle parle à Marie, elle y parle.','Il mange la pomme, il y mange.'],ok:0},
+];
+
+// ===== State =====
+const S = { cardIdx:0, topic:'all', flipped:false, correct:0, wrong:0, total:0, tutorMode:'general', history:[], tefTopic:'compréhension écrite', mcqIdx:0 };
+
+// ===== Navigation =====
+function goTab(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  document.getElementById('tab-' + id).classList.add('active');
+  document.querySelector('.content').scrollTop = 0;
+  if (id === 'vocab' && document.getElementById('topicChips').children.length < 3) initVocab();
+  if (id === 'exercises') loadFill();
+  if (id === 'tutor' && S.history.length === 0) initTutor();
+  if (id === 'tef') initTEF();
+}
+
+// ===== Vocab / Flashcards =====
+function initVocab() {
+  const chips = document.getElementById('topicChips');
+  chips.innerHTML = '<span class="chip active" onclick="setTopic(\'all\',this)">All</span>';
+  vocabTopics.forEach(t => {
+    const c = document.createElement('span');
+    c.className = 'chip'; c.textContent = t;
+    c.onclick = function() { setTopic(t, this); };
+    chips.appendChild(c);
+  });
+  loadCard();
+}
+
+function setTopic(t, el) {
+  S.topic = t; S.cardIdx = 0;
+  document.querySelectorAll('#topicChips .chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  loadCard();
+}
+
+function filtered() { return S.topic === 'all' ? cards : cards.filter(c => c.topic === S.topic); }
+
+function loadCard() {
+  const fc = filtered();
+  if (!fc.length) return;
+  const c = fc[S.cardIdx % fc.length];
+  document.getElementById('fcTag').textContent = c.topic;
+  document.getElementById('fcFront').textContent = c.fr;
+  document.getElementById('fcBack').textContent = c.en;
+  document.getElementById('fcEx').textContent = '"' + c.ex + '"';
+  document.getElementById('fcCount').textContent = `${(S.cardIdx % fc.length)+1} / ${fc.length}`;
+  document.getElementById('fcScore').textContent = `✓ ${S.correct} · ✗ ${S.wrong}`;
+  S.flipped = false;
+  document.getElementById('fc').classList.remove('flipped');
+}
+
+function flipCard() {
+  S.flipped = !S.flipped;
+  document.getElementById('fc').classList.toggle('flipped', S.flipped);
+}
+
+function rate(r) {
+  if (r === 'easy') { S.correct++; S.total++; }
+  else if (r === 'hard') { S.wrong++; S.total++; }
+  else S.total++;
+  S.cardIdx = (S.cardIdx + 1) % filtered().length;
+  updateStats();
+  loadCard();
+}
+
+function updateStats() {
+  document.getElementById('topScore').textContent = S.correct;
+  document.getElementById('dCardsStudied').textContent = S.total;
+  const t = S.correct + S.wrong;
+  if (t > 0) {
+    const pct = Math.round(S.correct / t * 100);
+    document.getElementById('dAccuracy').textContent = pct + '%';
+    document.getElementById('dAccNote').textContent = `${S.correct}✓ ${S.wrong}✗`;
+  }
+}
+
+// ===== Grammar tabs =====
+function gTab(id, el) {
+  ['tenses','subjonctif','pronouns','conditionals'].forEach(t => {
+    document.getElementById('gt-'+t).style.display = t === id ? 'block' : 'none';
+  });
+  document.querySelectorAll('#page-grammar .seg-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ===== Exercises =====
+let exSet = [];
+function loadFill() {
+  exSet = [...exercises].sort(() => Math.random()-0.5).slice(0,5);
+  const area = document.getElementById('exArea');
+  area.innerHTML = '';
+  exSet.forEach((ex,i) => {
+    const d = document.createElement('div');
+    d.className = 'ex-box card';
+    d.innerHTML = `<div class="card-label">Q${i+1} · hint: ${ex.h}</div>
+      <div class="ex-prompt">${ex.s.replace('________',`<input class="blank" id="bl${i}" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="...">`)}</div>
+      <div class="ex-fb" id="fb${i}"></div>`;
+    area.appendChild(d);
+  });
+}
+
+function checkFill() {
+  exSet.forEach((ex,i) => {
+    const inp = document.getElementById('bl'+i);
+    const fb = document.getElementById('fb'+i);
+    const norm = s => s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    const ok = norm(inp.value) === norm(ex.a);
+    inp.className = 'blank ' + (ok ? 'correct' : 'wrong');
+    fb.className = 'ex-fb show ' + (ok ? 'ok' : 'bad');
+    fb.innerHTML = ok ? '✓ Correct !' : `✗ Réponse : <span class="ans">${ex.a}</span>`;
+    if (ok) S.correct++; else S.wrong++;
+  });
+  updateStats();
+}
+
+function exTab(id, el) {
+  document.getElementById('ex-fill').style.display = id === 'fill' ? 'block' : 'none';
+  document.getElementById('ex-mcq').style.display = id === 'mcq' ? 'block' : 'none';
+  document.querySelectorAll('#page-exercises .seg-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  if (id === 'mcq') { S.mcqIdx = 0; showMCQ(); }
+}
+
+function showMCQ() {
+  const q = mcqs[S.mcqIdx % mcqs.length];
+  document.getElementById('mcqArea').innerHTML = `
+    <div class="card">
+      <div class="card-label">Question ${S.mcqIdx+1} / ${mcqs.length}</div>
+      <div style="font-size:16px;margin-bottom:16px;color:var(--text);line-height:1.5">${q.q}</div>
+      ${q.cs.map((c,i)=>`<button class="mcq-choice" id="mc${i}" onclick="ansMCQ(${i},${q.ok})">${String.fromCharCode(65+i)}. ${c}</button>`).join('')}
+      <div id="mcqFb" class="ex-fb"></div>
+    </div>`;
+}
+
+function ansMCQ(chosen, ok) {
+  document.querySelectorAll('.mcq-choice').forEach(b => b.onclick = null);
+  const fb = document.getElementById('mcqFb');
+  if (chosen === ok) {
+    document.getElementById('mc'+chosen).classList.add('correct');
+    fb.className = 'ex-fb show ok'; fb.textContent = '✓ Bravo !';
+    S.correct++;
+  } else {
+    document.getElementById('mc'+chosen).classList.add('wrong');
+    document.getElementById('mc'+ok).classList.add('correct');
+    fb.className = 'ex-fb show bad'; fb.innerHTML = `✗ Réponse : <span class="ans">${mcqs[S.mcqIdx % mcqs.length].cs[ok]}</span>`;
+    S.wrong++;
+  }
+  updateStats();
+  setTimeout(() => { S.mcqIdx++; S.mcqIdx < mcqs.length ? showMCQ() : document.getElementById('mcqArea').innerHTML = `<div class="card"><div style="font-family:'Playfair Display',serif;font-size:20px;color:var(--accent)">Terminé ! 🎉</div><div style="color:var(--muted);font-size:13px;margin-top:8px">All ${mcqs.length} questions done.</div><button class="btn btn-primary btn-block" style="margin-top:16px" onclick="S.mcqIdx=0;showMCQ()">Recommencer</button></div>`; }, 1400);
+}
+
+// ===== Tutor =====
+const CONTEXT = `You have two French textbooks as background knowledge:
+1. "Vocabulaire Progressif du Français B2/C1 Avancé" by Claire Leroy-Miquel — 26 vocabulary themes: mesures/quantités, gastronomie, sport, santé, caractère, vie affective, émotions, communication, changements, enseignement, monde de l'entreprise, économie, médias, crimes, environnement, politique, histoire, arts, cinéma, littérature.
+2. "English Grammar for Students of French" by Jacqueline Morton — all tenses, subjonctif, pronouns (y/en/relatifs), si-clauses, conditionnel.
+The student is preparing for TEF Canada (immigration exam, target CLB 7 / B2). TEF Canada tests: compréhension orale, compréhension écrite, expression écrite, expression orale.`;
+
+const systems = {
+  general: `You are an expert French tutor helping a TEF Canada student. ${CONTEXT} Answer helpfully in English or French. Be encouraging and precise. Keep responses concise for mobile reading.`,
+  grammar: `You are a French grammar expert for a TEF Canada student. ${CONTEXT} Focus on grammar from Morton's guide. Always give French examples with English translations. Be precise and clear. Keep responses concise.`,
+  vocab: `You are a French vocabulary coach. ${CONTEXT} Focus on B2/C1 vocabulary from Leroy-Miquel. Give: definition, example sentence, register, related words. Keep responses concise for mobile.`,
+  tef: `You are a TEF Canada exam expert. ${CONTEXT} Give specific TEF Canada strategies. Know: compréhension orale (60 min), compréhension écrite (60 min), expression écrite (60 min), expression orale (15 min). CLB 7 = B2 for permanent residence. Be actionable and concise.`
+};
+
+function initTutor() {
+  addMsg('ai', '🇫🇷 Bonjour ! I\'m your TEF tutor, trained on your two textbooks — Morton\'s grammar guide and Leroy-Miquel\'s vocabulary book.\n\nAsk me anything in French or English. Comment puis-je vous aider ?');
+}
+
+function setMode(m) {
+  S.tutorMode = m;
+  document.querySelectorAll('.mode-pill').forEach(p => p.classList.remove('active'));
+  document.getElementById('mp-'+m).classList.add('active');
+  const names = {general:'General',grammar:'Grammar mode',vocab:'Vocabulary mode',tef:'TEF Tips mode'};
+  addMsg('ai', `Switched to ${names[m]}. ${m==='tef'?'I\'ll focus on TEF Canada strategies.':m==='grammar'?'I\'ll focus on grammar from Morton\'s book.':m==='vocab'?'I\'ll focus on Leroy-Miquel B2/C1 vocabulary.':'General French help!'}`);
+}
+
+function addMsg(role, text) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + role; d.textContent = text;
+  const msgs = document.getElementById('chatMsgs');
+  msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight;
+  return d;
+}
+
+function ckKey(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); } }
+function qp(t) { document.getElementById('chatIn').value = t; sendMsg(); }
+
+async function sendMsg() {
+  const inp = document.getElementById('chatIn');
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = '';
+  addMsg('user', text);
+  S.history.push({role:'user', content:text});
+  const th = addMsg('ai', '⏳ thinking…');
+  th.classList.add('thinking');
+  document.getElementById('sendBtn').disabled = true;
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:800,
+        system: systems[S.tutorMode],
+        messages: S.history
+      })
+    });
+    const data = await res.json();
+    const reply = data.content?.[0]?.text || 'Could not get a response.';
+    th.textContent = reply; th.classList.remove('thinking');
+    S.history.push({role:'assistant', content:reply});
+  } catch(e) {
+    th.textContent = 'Connection error. Please try again.';
+    th.classList.remove('thinking');
+  }
+  document.getElementById('sendBtn').disabled = false;
+  document.getElementById('chatMsgs').scrollTop = 9999;
+}
+
+// ===== TEF Mock =====
+function initTEF() {
+  document.querySelectorAll('#tefChips .chip').forEach(c => {
+    c.onclick = function() {
+      document.querySelectorAll('#tefChips .chip').forEach(x => x.classList.remove('active'));
+      this.classList.add('active');
+      S.tefTopic = this.dataset.tp;
+    };
+  });
+}
+
+const tefPrompts = {
+  'compréhension écrite': 'Create a TEF Canada reading comprehension exercise: write a 120-word text in French on a contemporary topic, then 3 multiple-choice questions with 4 options each. Mark the correct answers clearly.',
+  'expression écrite': 'Create a realistic TEF Canada expression écrite task at B2 level (letter, email, or opinion). State the topic, the task, and a 4-criteria grading rubric. Keep it concise.',
+  'vocabulaire B2': 'Create 5 vocabulary exercises based on Leroy-Miquel Vocabulaire Progressif B2/C1 (fill-in-blank, synonyms, or usage in context). Topics: gastronomie, environnement, émotions, communication, économie. Give answers.',
+  'grammaire': 'Create 5 grammar exercises at B2 level for TEF Canada: subjonctif, conditionnel, pronoms relatifs, si-clauses, or verb tenses. Give sentences with blanks, correct answers, and brief explanations.'
+};
+
+async function genTEF() {
+  const btn = document.getElementById('tefBtn');
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Generating…';
+  document.getElementById('tefOut').innerHTML = '';
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:900,
+        system:`You are a TEF Canada exam expert. ${CONTEXT} Create authentic TEF-style exercises. Keep output concise for mobile reading.`,
+        messages:[{role:'user', content: tefPrompts[S.tefTopic]}]
+      })
+    });
+    const data = await res.json();
+    const text = data.content?.[0]?.text || 'Could not generate.';
+    document.getElementById('tefOut').innerHTML = `<div class="card"><div class="card-label">🎯 ${S.tefTopic}</div><div class="tef-output">${text}</div><button class="btn btn-ghost" style="margin-top:16px;width:100%;justify-content:center" onclick="genTEF()">Generate another</button></div>`;
+  } catch(e) {
+    document.getElementById('tefOut').innerHTML = '<div class="card" style="border-color:var(--danger);color:var(--danger)">Error. Check connection.</div>';
+  }
+  btn.disabled = false; btn.textContent = 'Generate Question';
+}
+
+// Init
+window.onload = () => { initVocab(); };
+</script>
+</body>
+</html>
